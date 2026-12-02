@@ -19,12 +19,7 @@ function Notes() {
 
   const titleRef = useRef(null)
 
-  const newNote = {
-        id: crypto.randomUUID(),
-        title: form.title,
-        body: form.body
-  }
-
+  
   function handleChange(e) {
     const { name, value } = e.target
     setForm({
@@ -34,7 +29,7 @@ function Notes() {
   }
   
 
-  function handleSubmit(e){
+  async function handleSubmit(e){
         e.preventDefault();
  
         const trimmedBody = form.body.trim()
@@ -43,10 +38,28 @@ function Notes() {
             return
         }
         
-        setNotes([...notes, newNote]);
-        setForm({ title: "", body: "" });
-        titleRef.current.focus()
+    e.preventDefault()
+    const title = form.title.trim()
+    const body = form.body.trim()
+    if (!title || !body) return
+
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body }),
+      })
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+      const newNote = await res.json()
+      setNotes([...notes, newNote])
+      setForm({ title: '', body: '' })
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
     }
+  }
 
    const handleDelete = useCallback((id) => {
   setNotes(notes.filter((note) => note.id !== id))
